@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { LocalStorageRepository } from '../services/repository'
-import type { AppMode, CaseStatus, ChecklistItem, MockState, ServiceRecord } from '../types/domain'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { LocalStorageRepository, type CustomerDemoCaseInput } from '../services/repository'
+import type { AppMode, CaseStatus, ChecklistItem, ConsultationCase, CustomerDemoAppointmentInput, MockState, ServiceRecord } from '../types/domain'
 
 const repository = new LocalStorageRepository()
 
@@ -17,6 +17,10 @@ interface WorkspaceContextValue {
   attachProducts: (caseId: string, productIds: string[]) => void
   savePreparationNote: (caseId: string, note: string) => void
   saveRecord: (record: ServiceRecord) => void
+  createCustomerDemo: (input: CustomerDemoCaseInput) => ConsultationCase
+  createCustomerDemoAppointment: (caseId: string, input: CustomerDemoAppointmentInput) => boolean
+  deleteCustomerDemo: (caseId: string) => void
+  resetCustomerDemos: () => void
   resetDemo: () => void
   dismissToast: () => void
 }
@@ -31,6 +35,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const sync = useCallback((next: MockState, message: string) => {
     setState(next)
     setToast(message)
+  }, [])
+
+  useEffect(() => {
+    const receiveStorage = (event: StorageEvent) => {
+      if (event.key === 'e-life-advisor:mock-state:v1') setState(repository.reload())
+    }
+    window.addEventListener('storage', receiveStorage)
+    return () => window.removeEventListener('storage', receiveStorage)
   }, [])
 
   const updateStatus = useCallback((caseId: string, status: CaseStatus, message: string) => {
@@ -69,6 +81,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     attachProducts: (caseId, productIds) => sync(repository.attachProducts(caseId, productIds), '已將示範商品加入案件準備清單。'),
     savePreparationNote: (caseId, note) => sync(repository.savePreparationNote(caseId, note), '已儲存顧問準備內容。'),
     saveRecord: (record) => sync(repository.saveRecord(record), '已儲存服務紀錄，時間軸已更新。'),
+    createCustomerDemo: (input) => {
+      const result = repository.createCustomerDemo(input)
+      sync(result.state, `已保存需求編號 ${result.case.caseCode}；尚未建立預約。`)
+      return result.case
+    },
+    createCustomerDemoAppointment: (caseId, input) => {
+      try {
+        sync(repository.createCustomerDemoAppointment(caseId, input), '已建立示範諮詢申請；未向真實門市傳送。')
+        return true
+      } catch (error) {
+        setToast(error instanceof Error ? error.message : '建立示範申請失敗')
+        return false
+      }
+    },
+    deleteCustomerDemo: (caseId) => sync(repository.deleteCustomerDemo(caseId), '已刪除此顧客端示範需求及其本機示範申請。'),
+    resetCustomerDemos: () => sync(repository.resetCustomerDemos(), '已清除本機新增的顧客端示範需求；EL-001 等預載案件未受影響。'),
     resetDemo: () => {
       sync(repository.reset(), '示範資料已重設，可重新走一次流程。')
       setActiveCaseId(undefined)

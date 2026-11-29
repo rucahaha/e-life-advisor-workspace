@@ -89,6 +89,7 @@ const records = (): ServiceRecord[] => [
 ]
 
 export const createInitialState = (): MockState => ({
+  schemaVersion: 2,
   cases: cases(),
   appointments: appointments(),
   products: structuredClone(products),

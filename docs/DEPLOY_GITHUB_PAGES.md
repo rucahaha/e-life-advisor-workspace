@@ -1,6 +1,6 @@
 # 部署至 GitHub Pages
 
-本專案以 Vite 與 `HashRouter` 建置，所有店員端路徑都會是 `/#/advisor/...`，因此直接重新整理店員頁面不會要求 GitHub Pages 處理 SPA 的子路徑。
+本專案以 Vite 與 `HashRouter` 建置；店員端路徑為 `/#/advisor/...`，顧客端路徑為 `/#/customer/...`。兩者直接重新整理都不會要求 GitHub Pages 處理 SPA 的子路徑。
 
 ## 一次性設定
 
@@ -29,4 +29,4 @@ pnpm run test
 pnpm run build
 ```
 
-開啟部署網址後，至少直接測試 `/#/advisor/appointments` 並重新整理。HashRouter 會保留路徑。此 repository 的 workflow 是可部署設定；若尚未推送或沒有 GitHub Pages 權限，不能宣稱網站已發布。
+開啟部署網址後，至少直接測試 `/#/customer/diagnosis` 和 `/#/advisor/appointments` 並重新整理。HashRouter 會保留路徑。此 repository 的 workflow 是可部署設定；若尚未推送或沒有 GitHub Pages 權限，不能宣稱網站已發布。

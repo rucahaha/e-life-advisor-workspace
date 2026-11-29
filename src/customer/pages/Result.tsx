@@ -1,0 +1,20 @@
+import { ArrowLeft, CalendarDays, CheckCircle2, ClipboardCopy, Printer, Save, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useCustomer } from '../CustomerContext'
+
+const summaryText = (items: string[]) => items.length ? items.join('、') : '尚未提供'
+
+export function CustomerResult() {
+  const { form, analysis, saveNeed, savedCase } = useCustomer()
+  const navigate = useNavigate()
+  const [copied, setCopied] = useState(false)
+  const complete = form.petTypes.length && form.priorityPainPoint
+  if (!complete) return <section className="customer-page customer-container customer-empty"><Sparkles size={34} /><h1>先完成生活診斷</h1><p>診斷完成後，這裡會依你的情境產生規則式示範建議。</p><Link className="customer-cta" to="/customer/diagnosis">開始五步診斷</Link></section>
+  const caseCode = savedCase?.caseCode
+  const text = [`需求摘要${caseCode ? `｜${caseCode}` : ''}`, `毛孩：${summaryText(form.petTypes)}`, `獨處：${form.aloneHours}`, `優先改善：${analysis.primaryFocus}`, `環境：${summaryText(form.environment)}`, `總預算：${form.budgetMode === 'amount' ? `NT$${form.budgetAmount?.toLocaleString('zh-TW')}` : form.budgetMode === 'above' ? '高於 NT$30,000' : '尚未決定'}`, `提醒：${analysis.informationGaps.join('；')}`].join('\n')
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true) } catch { window.prompt('請複製以下摘要：', text) } }
+  const save = () => { saveNeed(); navigate('/customer/my-needs') }
+  const book = () => { saveNeed(); navigate('/customer/appointment') }
+  return <section className="customer-page customer-container"><div className="customer-page__heading"><div><span className="customer-kicker">YOUR LIFE PLAN</span><h1>你的生活建議</h1><p>依問卷回答產生的「AI 情境分析（規則式模擬）」，不是外部 AI 或商品購買承諾。</p></div><Link className="customer-plain-button" to="/customer/diagnosis"><ArrowLeft size={15} />返回修改</Link></div><section className="analysis-banner"><Sparkles size={26} /><div><strong>AI 情境分析（規則式模擬）</strong><p>相同填答會得到相同結果；建議會隨毛孩、困擾、既有設備、空間與預算狀態改變。</p></div></section><div className="result-layout"><div><section className="result-primary"><span>第一優先改善方向</span><h2>{analysis.primaryFocus}</h2><p>{analysis.primaryReason}</p></section><section className="result-section"><h2>你的填答摘要</h2><dl className="result-summary"><div><dt>毛孩與數量</dt><dd>{form.petTypes.map((pet) => `${pet}${form.petCounts[pet] || 0} 隻`).join('、')}</dd></div><div><dt>獨處時間</dt><dd>{form.aloneHours}</dd></div><div><dt>環境因素</dt><dd>{summaryText(form.environment)}</dd></div><div><dt>主要使用空間</dt><dd>{form.primarySpace}／{analysis.areaEstimate ? `約 ${analysis.areaEstimate} 坪` : '待確認'}</dd></div><div><dt>既有設備</dt><dd>{summaryText(form.existingDevices)}</dd></div><div><dt>總預算</dt><dd>{form.budgetMode === 'amount' ? `NT$${form.budgetAmount?.toLocaleString('zh-TW')}` : form.budgetMode === 'above' ? '高於 NT$30,000' : '尚未決定'}</dd></div></dl></section><section className="result-section"><h2>建議比較的方向</h2><div className="recommendation-list">{analysis.recommendations.map((item) => <article key={item.id}><span>{item.category}</span><h3>{item.title}</h3><p><strong>為什麼：</strong>{item.reason}</p><p><strong>限制：</strong>{item.limitation}</p><p className="recommendation-question"><strong>請顧問確認：</strong>{item.staffQuestion}</p></article>)}</div></section></div><aside><section className="result-section result-section--soft"><h2>店員待確認</h2>{analysis.informationGaps.length ? <ul className="customer-check-list">{analysis.informationGaps.map((item) => <li key={item}><CheckCircle2 size={16} />{item}</li>)}</ul> : <p>問卷已提供足夠的初步資訊，仍建議確認實際使用情境。</p>}</section><section className="result-section result-actions"><h2>下一步</h2><button className="customer-cta" onClick={save}><Save size={17} />{caseCode ? '查看已保存需求' : '只保存需求編號'}</button><button className="customer-secondary" onClick={book}><CalendarDays size={17} />預約顧問（示範）</button><button className="customer-plain-button" onClick={copy}><ClipboardCopy size={16} />{copied ? '已複製摘要' : '複製摘要'}</button><button className="customer-plain-button" onClick={() => window.print()}><Printer size={16} />列印／另存 PDF</button></section></aside></div></section>
+}

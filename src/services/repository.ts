@@ -1,10 +1,23 @@
-import type { Appointment, AppointmentFilters, CaseActivity, CaseFilters, CaseStatus, ConsultationCase, MockState, Product, ProductFilters, ServiceRecord } from '../types/domain'
+import type { Appointment, AppointmentFilters, CaseActivity, CaseFilters, CaseStatus, ConsultationCase, CustomerDemoAppointmentInput, CustomerDemoDetails, CustomerNeeds, ChecklistItem, MockState, Product, ProductFilters, ServiceRecord } from '../types/domain'
 import { createInitialState } from '../data/mockData'
 import { assertTransition } from './statusMachine'
 
 const STORAGE_KEY = 'e-life-advisor:mock-state:v1'
+const SCHEMA_VERSION = 2
 const now = () => new Date().toISOString()
 const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
+
+export interface CustomerDemoCaseInput {
+  personaType: string
+  needs: CustomerNeeds
+  checklist: ChecklistItem[]
+  details: Pick<CustomerDemoDetails, 'form' | 'analysis'>
+}
+
+export interface CustomerDemoCaseCreation {
+  state: MockState
+  case: ConsultationCase
+}
 
 export interface WorkspaceRepository {
   getState(): MockState
@@ -19,6 +32,11 @@ export interface WorkspaceRepository {
   attachProducts(caseId: string, productIds: string[]): MockState
   savePreparationNote(caseId: string, note: string): MockState
   saveRecord(record: ServiceRecord): MockState
+  createCustomerDemo(input: CustomerDemoCaseInput): CustomerDemoCaseCreation
+  createCustomerDemoAppointment(caseId: string, input: CustomerDemoAppointmentInput): MockState
+  deleteCustomerDemo(caseId: string): MockState
+  resetCustomerDemos(): MockState
+  reload(): MockState
   activitiesForCase(caseId: string): CaseActivity[]
 }
 
@@ -50,22 +68,42 @@ export class LocalStorageRepository implements WorkspaceRepository {
     this.state = this.read()
   }
 
+  private normalize(value: unknown): MockState {
+    const initial = createInitialState()
+    if (!value || typeof value !== 'object') return initial
+    const candidate = value as Partial<MockState>
+    if (!Array.isArray(candidate.cases) || !Array.isArray(candidate.appointments) || !Array.isArray(candidate.products) || !Array.isArray(candidate.records) || !Array.isArray(candidate.activities)) return initial
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      cases: candidate.cases,
+      appointments: candidate.appointments,
+      products: candidate.products,
+      records: candidate.records,
+      activities: candidate.activities,
+    }
+  }
+
   private read(): MockState {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
-      return saved ? JSON.parse(saved) as MockState : createInitialState()
+      return saved ? this.normalize(JSON.parse(saved)) : createInitialState()
     } catch {
       return createInitialState()
     }
   }
 
   private commit(state: MockState) {
-    this.state = state
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    return state
+    this.state = { ...state, schemaVersion: SCHEMA_VERSION }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state))
+    return this.getState()
   }
 
   getState = () => structuredClone(this.state)
+
+  reload = () => {
+    this.state = this.read()
+    return this.getState()
+  }
 
   reset = () => this.commit(createInitialState())
 
@@ -149,6 +187,85 @@ export class LocalStorageRepository implements WorkspaceRepository {
     return this.commit(next)
   }
 
+  createCustomerDemo = (input: CustomerDemoCaseInput): CustomerDemoCaseCreation => {
+    const createdAt = now()
+    const caseId = id('case')
+    const caseCode = `EL-DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    const item: ConsultationCase = {
+      id: caseId,
+      caseCode,
+      personaType: input.personaType,
+      needs: input.needs,
+      status: 'requested',
+      createdAt,
+      updatedAt: createdAt,
+      source: 'customer_demo',
+      checklist: input.checklist,
+      attachedProductIds: [],
+      customerDemo: {
+        schemaVersion: 1,
+        form: input.details.form,
+        analysis: input.details.analysis,
+        savedAt: createdAt,
+        appointmentRequested: false,
+      },
+    }
+    const state = this.commit({
+      ...this.state,
+      cases: [item, ...this.state.cases],
+      activities: [{ id: id('activity'), caseId, kind: 'customer_need', message: '顧客端已保存一筆生活需求示範，尚未提出預約。', createdAt, actorLabel: '示範顧客端' }, ...this.state.activities],
+    })
+    return { state, case: structuredClone(item) }
+  }
+
+  createCustomerDemoAppointment = (caseId: string, input: CustomerDemoAppointmentInput) => {
+    const target = this.state.cases.find((item) => item.id === caseId)
+    if (!target || target.source !== 'customer_demo' || !target.customerDemo) throw new Error('找不到可建立示範預約的顧客需求')
+    if (target.customerDemo.appointmentRequested || this.state.appointments.some((item) => item.caseId === caseId)) throw new Error('此需求已建立示範預約申請')
+    if (!input.preferredDate || !input.preferredPeriod || !input.storeId) throw new Error('請完整選擇示範門市、日期與時段')
+    const updatedAt = now()
+    return this.commit({
+      ...this.state,
+      cases: this.state.cases.map((item) => item.id === caseId ? {
+        ...item,
+        updatedAt,
+        customerDemo: { ...item.customerDemo!, appointmentRequested: true, appointmentNote: input.note?.trim() || undefined },
+      } : item),
+      appointments: [{
+        id: id('appt'),
+        caseId,
+        storeId: input.storeId,
+        preferredDate: input.preferredDate,
+        preferredPeriod: input.preferredPeriod,
+        status: 'requested',
+      }, ...this.state.appointments],
+      activities: [{ id: id('activity'), caseId, kind: 'application', message: '已建立門市諮詢示範申請，等待示範店員處理。', createdAt: updatedAt, actorLabel: '示範顧客端' }, ...this.state.activities],
+    })
+  }
+
+  resetCustomerDemos = () => {
+    const ids = new Set(this.state.cases.filter((item) => item.source === 'customer_demo').map((item) => item.id))
+    return this.commit({
+      ...this.state,
+      cases: this.state.cases.filter((item) => !ids.has(item.id)),
+      appointments: this.state.appointments.filter((item) => !ids.has(item.caseId)),
+      records: this.state.records.filter((item) => !ids.has(item.caseId)),
+      activities: this.state.activities.filter((item) => !ids.has(item.caseId)),
+    })
+  }
+
+  deleteCustomerDemo = (caseId: string) => {
+    const target = this.state.cases.find((item) => item.id === caseId)
+    if (!target || target.source !== 'customer_demo') throw new Error('找不到可刪除的顧客端示範需求')
+    return this.commit({
+      ...this.state,
+      cases: this.state.cases.filter((item) => item.id !== caseId),
+      appointments: this.state.appointments.filter((item) => item.caseId !== caseId),
+      records: this.state.records.filter((item) => item.caseId !== caseId),
+      activities: this.state.activities.filter((item) => item.caseId !== caseId),
+    })
+  }
+
   activitiesForCase = (caseId: string) => this.state.activities.filter((item) => item.caseId === caseId).map((item) => structuredClone(item))
 }
 
@@ -167,5 +284,10 @@ export class RemoteRepository implements WorkspaceRepository {
   attachProducts(): MockState { return this.unsupported() }
   savePreparationNote(): MockState { return this.unsupported() }
   saveRecord(): MockState { return this.unsupported() }
+  createCustomerDemo(): CustomerDemoCaseCreation { return this.unsupported() }
+  createCustomerDemoAppointment(): MockState { return this.unsupported() }
+  deleteCustomerDemo(): MockState { return this.unsupported() }
+  resetCustomerDemos(): MockState { return this.unsupported() }
+  reload(): MockState { return this.unsupported() }
   activitiesForCase(): CaseActivity[] { return this.unsupported() }
 }

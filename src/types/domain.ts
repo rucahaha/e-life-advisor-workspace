@@ -11,7 +11,70 @@ export type CaseStatus =
 
 export type SourceType = 'demo' | 'public' | 'authorized_internal'
 export type AppMode = 'mock' | 'connected'
-export type CaseSource = 'customer_netlify' | 'manual_demo' | 'import'
+export type CaseSource = 'customer_netlify' | 'customer_demo' | 'manual_demo' | 'import'
+
+/** Non-sensitive questionnaire data saved by the customer-side prototype. */
+export interface CustomerDemoFormSnapshot {
+  petTypes: string[]
+  petOther: string
+  petCounts: Record<string, number>
+  aloneHours: string
+  household: string[]
+  householdOther: string
+  environment: string[]
+  painPoints: string[]
+  painOther: string
+  priorityPainPoint: string
+  scenarioNotes: string
+  dwellingType: string
+  dwellingOther: string
+  layout: string
+  layoutOther: string
+  floorConditions: string[]
+  primarySpace: string
+  areaMode: 'known' | 'dimensions' | 'unknown'
+  knownArea: string
+  lengthMeters: string
+  widthMeters: string
+  existingDevices: string[]
+  deviceOther: string
+  deviceDetails: string
+  budgetMode: 'amount' | 'above' | 'unknown'
+  budgetAmount: number | null
+}
+
+export interface CustomerDemoRecommendation {
+  id: string
+  title: string
+  category: string
+  reason: string
+  limitation: string
+  staffQuestion: string
+}
+
+export interface CustomerDemoAnalysis {
+  primaryFocus: string
+  primaryReason: string
+  recommendations: CustomerDemoRecommendation[]
+  informationGaps: string[]
+  areaEstimate?: number
+}
+
+export interface CustomerDemoDetails {
+  schemaVersion: 1
+  form: CustomerDemoFormSnapshot
+  analysis: CustomerDemoAnalysis
+  savedAt: string
+  appointmentRequested: boolean
+  appointmentNote?: string
+}
+
+export interface CustomerDemoAppointmentInput {
+  storeId: string
+  preferredDate: string
+  preferredPeriod: string
+  note?: string
+}
 
 export interface CustomerNeeds {
   petTypes: string[]
@@ -37,6 +100,7 @@ export interface ConsultationCase {
   checklist: ChecklistItem[]
   attachedProductIds: string[]
   preparationNote?: string
+  customerDemo?: CustomerDemoDetails
 }
 
 export interface Appointment {
@@ -97,6 +161,7 @@ export interface ChecklistItem {
 }
 
 export interface MockState {
+  schemaVersion?: number
   cases: ConsultationCase[]
   appointments: Appointment[]
   products: Product[]

@@ -9,8 +9,8 @@ export function StatusBadge({ status }: { status: CaseStatus }) {
   return <span className={`status status--${meta.tone}`}>{meta.label}</span>
 }
 
-export function SourceLabel({ source = 'demo' }: { source?: SourceType | 'customer_netlify' | 'manual_demo' | 'import' }) {
-  const labels: Record<string, string> = { demo: '示範資料', public: '公開資料', authorized_internal: '已授權內部資料', customer_netlify: '跨站介接待串接', manual_demo: '示範建立', import: '示範匯入' }
+export function SourceLabel({ source = 'demo' }: { source?: SourceType | 'customer_netlify' | 'customer_demo' | 'manual_demo' | 'import' }) {
+  const labels: Record<string, string> = { demo: '示範資料', public: '公開資料', authorized_internal: '已授權內部資料', customer_netlify: '舊跨站示範資料', customer_demo: '同站顧客示範', manual_demo: '示範建立', import: '示範匯入' }
   return <span className="source-label"><Info size={13} aria-hidden="true" />{labels[source]}</span>
 }
 
