@@ -13,7 +13,10 @@
 - `/#/customer/appointment`：不收集個資的門市諮詢**示範**申請；只有這一步會新增店員端預約。
 - `/#/customer/my-needs`：查看、複製、刪除或重設目前瀏覽器中的顧客端示範需求，並回顧店員端示範狀態。
 - `/#/customer/support`：操作、售後與資料限制說明。
-- `/#/advisor/dashboard`、`/#/advisor/appointments`、`/#/advisor/customers?case=EL-001`、`/#/advisor/products?case=EL-001`、`/#/advisor/records`：保留的店員端工作流程與規則式 AI 側邊欄。
+- `/#/advisor/dashboard`、`/#/advisor/appointments`：保留原有工作總覽與預約管理流程，不額外加入快捷工具。
+- `/#/advisor/customers?case=EL-001`：以頁面內 Tabs 整合基本資料、需求摘要／三個建議追問、待確認事項、可自行調整的三種顧問方案，以及準備與歷程。
+- `/#/advisor/products?case=EL-001`：以頁面內 Tabs 整合商品查詢、最多三項的需求導向比較、30 秒商品重點與常見問題。
+- `/#/advisor/records`：保留服務紀錄，並在頁面內新增可新增、修改、完成或取消的本機追蹤提醒。
 
 ## 本機啟動與檢查
 
@@ -35,7 +38,7 @@ pnpm run build
 
 ## 同瀏覽器示範交接與資料限制
 
-店員端與顧客端共用 `e-life-advisor:mock-state:v1` 的 localStorage state（schema v2，會讀取既有 v1 資料）。顧客問卷草稿另存於 `e-life-advisor:customer-draft:v1`。這使下列展示可以在**同一個瀏覽器、同一個網站 origin**完成：
+店員端與顧客端共用 `e-life-advisor:mock-state:v1` 的 localStorage state（schema v3，會讀取既有 v1／v2 資料）。顧客問卷草稿另存於 `e-life-advisor:customer-draft:v1`。顧問方案與追蹤提醒也存放於同一份本機 state。這使下列展示可以在**同一個瀏覽器、同一個網站 origin**完成：
 
 1. 顧客完成診斷並「只保存需求」：新增 `customer_demo` 來源案件，但不新增預約。
 2. 顧客建立示範諮詢申請：新增一筆 `requested` 預約，店員端預約管理即可查看。

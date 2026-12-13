@@ -89,7 +89,7 @@ const records = (): ServiceRecord[] => [
 ]
 
 export const createInitialState = (): MockState => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   cases: cases(),
   appointments: appointments(),
   products: structuredClone(products),
@@ -99,4 +99,5 @@ export const createInitialState = (): MockState => ({
     { id: 'act-002', caseId: 'case-002', kind: 'status', message: '案件已開始準備商品比較。', createdAt: stamp(0, '08:40'), actorLabel: '示範店員' },
     { id: 'act-003', caseId: 'case-004', kind: 'record', message: '已新增顧問服務紀錄與後續追蹤事項。', createdAt: stamp(-1, '15:20'), actorLabel: '示範店員' },
   ],
+  reminders: [],
 })

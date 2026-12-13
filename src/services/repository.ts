@@ -1,9 +1,9 @@
-import type { Appointment, AppointmentFilters, CaseActivity, CaseFilters, CaseStatus, ConsultationCase, CustomerDemoAppointmentInput, CustomerDemoDetails, CustomerNeeds, ChecklistItem, MockState, Product, ProductFilters, ServiceRecord } from '../types/domain'
+import type { AdvisorPlan, Appointment, AppointmentFilters, CaseActivity, CaseFilters, CaseStatus, ConsultationCase, CustomerDemoAppointmentInput, CustomerDemoDetails, CustomerNeeds, ChecklistItem, FollowUpReminder, MockState, Product, ProductFilters, ReminderStatus, ServiceRecord } from '../types/domain'
 import { createInitialState } from '../data/mockData'
 import { assertTransition } from './statusMachine'
 
 const STORAGE_KEY = 'e-life-advisor:mock-state:v1'
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 const now = () => new Date().toISOString()
 const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 
@@ -31,7 +31,10 @@ export interface WorkspaceRepository {
   updateChecklist(caseId: string, checklist: ConsultationCase['checklist']): MockState
   attachProducts(caseId: string, productIds: string[]): MockState
   savePreparationNote(caseId: string, note: string): MockState
+  saveAdvisorPlan(caseId: string, plan: AdvisorPlan): MockState
   saveRecord(record: ServiceRecord): MockState
+  saveReminder(reminder: FollowUpReminder): MockState
+  updateReminderStatus(reminderId: string, status: ReminderStatus): MockState
   createCustomerDemo(input: CustomerDemoCaseInput): CustomerDemoCaseCreation
   createCustomerDemoAppointment(caseId: string, input: CustomerDemoAppointmentInput): MockState
   deleteCustomerDemo(caseId: string): MockState
@@ -80,6 +83,7 @@ export class LocalStorageRepository implements WorkspaceRepository {
       products: candidate.products,
       records: candidate.records,
       activities: candidate.activities,
+      reminders: Array.isArray(candidate.reminders) ? candidate.reminders : [],
     }
   }
 
@@ -177,6 +181,17 @@ export class LocalStorageRepository implements WorkspaceRepository {
     cases: this.state.cases.map((item) => item.id === caseId ? { ...item, preparationNote: note, updatedAt: now() } : item),
   })
 
+  saveAdvisorPlan = (caseId: string, plan: AdvisorPlan) => {
+    const target = this.state.cases.find((item) => item.id === caseId)
+    if (!target) throw new Error('找不到案件')
+    const updatedAt = now()
+    return this.commit({
+      ...this.state,
+      cases: this.state.cases.map((item) => item.id === caseId ? { ...item, advisorPlan: plan, updatedAt } : item),
+      activities: [{ id: id('activity'), caseId, kind: 'advisor_plan', message: `已儲存「${plan.title}」顧問方案。`, createdAt: updatedAt, actorLabel: '示範店員' }, ...this.state.activities],
+    })
+  }
+
   saveRecord = (record: ServiceRecord) => {
     const exists = this.state.records.some((item) => item.id === record.id)
     const next = {
@@ -185,6 +200,30 @@ export class LocalStorageRepository implements WorkspaceRepository {
       activities: [{ id: id('activity'), caseId: record.caseId, kind: 'record', message: '已儲存一筆顧問服務紀錄。', createdAt: now(), actorLabel: '示範店員' }, ...this.state.activities],
     }
     return this.commit(next)
+  }
+
+  saveReminder = (reminder: FollowUpReminder) => {
+    if (!this.state.cases.some((item) => item.id === reminder.caseId)) throw new Error('提醒必須關聯到既有案件')
+    const exists = this.state.reminders.some((item) => item.id === reminder.id)
+    const updatedAt = now()
+    const saved = { ...reminder, updatedAt }
+    return this.commit({
+      ...this.state,
+      reminders: exists ? this.state.reminders.map((item) => item.id === reminder.id ? saved : item) : [saved, ...this.state.reminders],
+      activities: [{ id: id('activity'), caseId: reminder.caseId, kind: 'reminder', message: exists ? `已更新追蹤提醒：${reminder.type}。` : `已建立追蹤提醒：${reminder.type}。`, createdAt: updatedAt, actorLabel: '示範店員' }, ...this.state.activities],
+    })
+  }
+
+  updateReminderStatus = (reminderId: string, status: ReminderStatus) => {
+    const target = this.state.reminders.find((item) => item.id === reminderId)
+    if (!target) throw new Error('找不到追蹤提醒')
+    const updatedAt = now()
+    const label = status === 'completed' ? '完成' : status === 'cancelled' ? '取消' : '恢復待處理'
+    return this.commit({
+      ...this.state,
+      reminders: this.state.reminders.map((item) => item.id === reminderId ? { ...item, status, updatedAt, ...(status === 'completed' ? { completedAt: updatedAt } : { completedAt: undefined }) } : item),
+      activities: [{ id: id('activity'), caseId: target.caseId, kind: 'reminder', message: `已${label}追蹤提醒：${target.type}。`, createdAt: updatedAt, actorLabel: '示範店員' }, ...this.state.activities],
+    })
   }
 
   createCustomerDemo = (input: CustomerDemoCaseInput): CustomerDemoCaseCreation => {
@@ -283,7 +322,10 @@ export class RemoteRepository implements WorkspaceRepository {
   updateChecklist(): MockState { return this.unsupported() }
   attachProducts(): MockState { return this.unsupported() }
   savePreparationNote(): MockState { return this.unsupported() }
+  saveAdvisorPlan(): MockState { return this.unsupported() }
   saveRecord(): MockState { return this.unsupported() }
+  saveReminder(): MockState { return this.unsupported() }
+  updateReminderStatus(): MockState { return this.unsupported() }
   createCustomerDemo(): CustomerDemoCaseCreation { return this.unsupported() }
   createCustomerDemoAppointment(): MockState { return this.unsupported() }
   deleteCustomerDemo(): MockState { return this.unsupported() }

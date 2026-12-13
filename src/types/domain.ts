@@ -101,6 +101,7 @@ export interface ConsultationCase {
   attachedProductIds: string[]
   preparationNote?: string
   customerDemo?: CustomerDemoDetails
+  advisorPlan?: AdvisorPlan
 }
 
 export interface Appointment {
@@ -145,6 +146,35 @@ export interface ServiceRecord {
   staffConfirmed: boolean
 }
 
+export type AdvisorPlanKind = 'economy' | 'balanced' | 'advanced'
+
+export interface AdvisorPlan {
+  id: string
+  kind: AdvisorPlanKind
+  title: string
+  productIds: string[]
+  totalTwd: number
+  rationale: string
+  limitations: string[]
+  staffNote: string
+  selectedAt: string
+}
+
+export type ReminderType = '操作教學' | '設備設定' | '濾網更換確認' | '使用狀況回訪' | '其他'
+export type ReminderStatus = 'pending' | 'completed' | 'cancelled'
+
+export interface FollowUpReminder {
+  id: string
+  caseId: string
+  type: ReminderType
+  dueDate: string
+  note: string
+  status: ReminderStatus
+  createdAt: string
+  updatedAt: string
+  completedAt?: string
+}
+
 export interface CaseActivity {
   id: string
   caseId: string
@@ -167,6 +197,7 @@ export interface MockState {
   products: Product[]
   records: ServiceRecord[]
   activities: CaseActivity[]
+  reminders: FollowUpReminder[]
 }
 
 export interface CaseFilters {

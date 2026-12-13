@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { LocalStorageRepository, type CustomerDemoCaseInput } from '../services/repository'
-import type { AppMode, CaseStatus, ChecklistItem, ConsultationCase, CustomerDemoAppointmentInput, MockState, ServiceRecord } from '../types/domain'
+import type { AdvisorPlan, AppMode, CaseStatus, ChecklistItem, ConsultationCase, CustomerDemoAppointmentInput, FollowUpReminder, MockState, ReminderStatus, ServiceRecord } from '../types/domain'
 
 const repository = new LocalStorageRepository()
 
@@ -16,7 +16,10 @@ interface WorkspaceContextValue {
   saveChecklist: (caseId: string, checklist: ChecklistItem[]) => void
   attachProducts: (caseId: string, productIds: string[]) => void
   savePreparationNote: (caseId: string, note: string) => void
+  saveAdvisorPlan: (caseId: string, plan: AdvisorPlan) => void
   saveRecord: (record: ServiceRecord) => void
+  saveReminder: (reminder: FollowUpReminder) => void
+  updateReminderStatus: (reminderId: string, status: ReminderStatus) => void
   createCustomerDemo: (input: CustomerDemoCaseInput) => ConsultationCase
   createCustomerDemoAppointment: (caseId: string, input: CustomerDemoAppointmentInput) => boolean
   deleteCustomerDemo: (caseId: string) => void
@@ -80,7 +83,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     saveChecklist: (caseId, checklist) => sync(repository.updateChecklist(caseId, checklist), '已儲存待確認清單。'),
     attachProducts: (caseId, productIds) => sync(repository.attachProducts(caseId, productIds), '已將示範商品加入案件準備清單。'),
     savePreparationNote: (caseId, note) => sync(repository.savePreparationNote(caseId, note), '已儲存顧問準備內容。'),
+    saveAdvisorPlan: (caseId, plan) => sync(repository.saveAdvisorPlan(caseId, plan), `已儲存「${plan.title}」方案。`),
     saveRecord: (record) => sync(repository.saveRecord(record), '已儲存服務紀錄，時間軸已更新。'),
+    saveReminder: (reminder) => sync(repository.saveReminder(reminder), '已儲存追蹤提醒。'),
+    updateReminderStatus: (reminderId, status) => sync(repository.updateReminderStatus(reminderId, status), status === 'completed' ? '已完成追蹤提醒。' : status === 'cancelled' ? '已取消追蹤提醒。' : '已恢復待處理提醒。'),
     createCustomerDemo: (input) => {
       const result = repository.createCustomerDemo(input)
       sync(result.state, `已保存需求編號 ${result.case.caseCode}；尚未建立預約。`)

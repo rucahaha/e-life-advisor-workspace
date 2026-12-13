@@ -43,7 +43,7 @@ describe('customer demo repository handoff', () => {
     delete old.schemaVersion
     localStorage.setItem('e-life-advisor:mock-state:v1', JSON.stringify(old))
     const repository = new LocalStorageRepository()
-    expect(repository.getState().schemaVersion).toBe(2)
+    expect(repository.getState().schemaVersion).toBe(3)
     expect(repository.getCase('EL-001')).toBeDefined()
   })
 
@@ -68,5 +68,17 @@ describe('customer demo repository handoff', () => {
     expect(reset.cases.some((item) => item.id === created.case.id)).toBe(false)
     expect(reset.cases.some((item) => item.caseCode === 'EL-001')).toBe(true)
     expect(reset.appointments.some((item) => item.caseId === created.case.id)).toBe(false)
+  })
+
+  it('persists reminder lifecycle changes with the related case', () => {
+    const repository = new LocalStorageRepository()
+    const reminder = {
+      id: 'reminder-test', caseId: 'case-001', type: '使用狀況回訪' as const, dueDate: '2026-12-20', note: '確認使用狀況', status: 'pending' as const,
+      createdAt: '2026-12-13T10:00:00+08:00', updatedAt: '2026-12-13T10:00:00+08:00',
+    }
+    repository.saveReminder(reminder)
+    const completed = repository.updateReminderStatus(reminder.id, 'completed')
+    expect(completed.reminders.find((item) => item.id === reminder.id)?.status).toBe('completed')
+    expect(completed.activities.some((item) => item.caseId === 'case-001' && item.kind === 'reminder')).toBe(true)
   })
 })

@@ -27,6 +27,13 @@ export const getAssistantReply = ({ page, question, currentCase, selectedProduct
   if (question.includes('比較') || question.includes('商品')) {
     return { title: '比較方向', body: `${pageLead[page]} ${productLine} 對 ${label}案件，請同時確認預算、住宅條件及網路／插座限制。`, source: '來源：示範商品資料與案件欄位', limitations: '價格、庫存與保固均為示範或未查證資料，需另行確認。' }
   }
+  if (question.includes('30 秒') || question.includes('重點')) {
+    return { title: '30 秒說明重點', body: `${pageLead[page]} ${productLine} 對顧客說明時先講生活情境，再講一項最有關的功能，最後補充適用空間、既有設備與維護限制；不要把示範規格、價格或庫存說成即時官方資訊。`, source: '來源：示範商品資料與規則式說明邏輯', limitations: 'AI 示範回應；實際規格、保固與庫存須以正式公開資訊確認。' }
+  }
+  if (question.includes('追問') || question.includes('問題')) {
+    const questions = currentCase ? [`「${currentCase.needs.painPoints[0] || '主要困擾'}」最常在哪個空間發生？`, currentCase.needs.existingDevices.length ? '既有設備的型號、狀況與最不滿意的地方是什麼？' : '目前是否已有可繼續使用的相關設備？', '主要使用空間、Wi‑Fi／插座與可接受預算範圍為何？'] : ['目前最想先改善什麼情境？', '已有什麼設備與限制？', '主要使用空間和預算範圍為何？']
+    return { title: '優先追問建議', body: `${pageLead[page]} 建議依序詢問：1. ${questions[0]} 2. ${questions[1]} 3. ${questions[2]}`, source: '來源：案件需求與規則式追問邏輯', limitations: 'AI 示範回應；問題只是準備方向，仍須由店員依顧客回答確認。' }
+  }
   if (question.includes('筆記') || question.includes('摘要')) {
     return { title: '服務摘要草稿', body: `${pageLead[page]} 建議摘要：顧客主要希望改善「${painPoints}」。下一步先補足資訊缺口，列出可比較的類別，再由店員確認採用方案與追蹤事項。`, source: '來源：示範案件問卷與規則式 AI 邏輯', limitations: 'AI 示範回應；儲存前請由店員修訂與確認。' }
   }

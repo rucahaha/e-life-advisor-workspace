@@ -18,8 +18,8 @@ const pageForPath = (pathname: string): AssistantPage => {
 const quickPrompts: Record<AssistantPage, string[]> = {
   dashboard: ['整理今日預約', '列出待準備案件'],
   appointments: ['摘要這筆預約', '列出服務前追問'],
-  customers: ['我應先確認什麼？', '整理需求摘要'],
-  products: ['比較已選商品', '既有設備先確認什麼？'],
+  customers: ['我應先確認什麼？', '列出優先追問'],
+  products: ['比較已選商品', '30 秒商品重點'],
   records: ['整理店員筆記', '列出後續事項'],
 }
 
