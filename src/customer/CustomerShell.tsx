@@ -12,5 +12,27 @@ const links = [
 
 export function CustomerShell() {
   const [menuOpen, setMenuOpen] = useState(false)
-  return <div className="customer-app"><header className="customer-header"><Link to="/customer" className="customer-brand" aria-label="E-Life 概念原型首頁"><span className="customer-brand__mark">E</span><span><strong>E-Life</strong><small>概念原型・毛孩家庭服務</small></span></Link><button className="customer-menu-button" aria-label="開啟顧客端選單" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><nav className={`customer-nav ${menuOpen ? 'customer-nav--open' : ''}`} aria-label="顧客端主要導覽"><button className="customer-nav__close" aria-label="關閉選單" onClick={() => setMenuOpen(false)}><X size={20} /></button>{links.map((item) => <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>{item.label}</NavLink>)}<Link className="customer-cta customer-cta--small" to="/customer/diagnosis" onClick={() => setMenuOpen(false)}>開始診斷</Link></nav><Link className="customer-cta customer-header__cta" to="/customer/diagnosis">開始診斷</Link></header>{menuOpen && <button className="customer-scrim" aria-label="關閉選單" onClick={() => setMenuOpen(false)} />}<main><Outlet /></main><footer className="customer-footer"><div className="customer-footer__brand"><HeartHandshake size={22} /><strong>E-Life 概念原型</strong></div><p>學生競賽概念原型，非全國電子官方服務。資料只保存在此瀏覽器的這個網站，無資料庫、無跨裝置同步、無真實門市通知。</p><div><Link to="/">回到整合展示入口</Link><Link to="/advisor/dashboard">示範店員工作台</Link></div></footer></div>
+
+  return <div className="customer-app">
+    <header className="customer-header">
+      <Link to="/customer" className="customer-brand" aria-label="E-Life 顧客服務首頁">
+        <span className="customer-brand__mark">E</span>
+        <span><strong>E-Life</strong><small>毛孩家庭服務</small></span>
+      </Link>
+      <button className="customer-menu-button" aria-label="開啟顧客端選單" onClick={() => setMenuOpen(true)}><Menu size={22} /></button>
+      <nav className={`customer-nav ${menuOpen ? 'customer-nav--open' : ''}`} aria-label="顧客端主要導覽">
+        <button className="customer-nav__close" aria-label="關閉選單" onClick={() => setMenuOpen(false)}><X size={20} /></button>
+        {links.map((item) => <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>{item.label}</NavLink>)}
+        <Link className="customer-cta customer-cta--small" to="/customer/diagnosis" onClick={() => setMenuOpen(false)}>開始診斷</Link>
+      </nav>
+      <Link className="customer-cta customer-header__cta" to="/customer/diagnosis">開始診斷</Link>
+    </header>
+    {menuOpen && <button className="customer-scrim" aria-label="關閉選單" onClick={() => setMenuOpen(false)} />}
+    <main><Outlet /></main>
+    <footer className="customer-footer">
+      <div className="customer-footer__brand"><HeartHandshake size={22} /><strong>E-Life 智慧生活服務</strong></div>
+      <p>資料只保存在此瀏覽器的這個網站，無資料庫、無跨裝置同步、無真實門市通知。</p>
+      <div><Link to="/">回到首頁</Link><Link to="/advisor/dashboard">店員工作台</Link></div>
+    </footer>
+  </div>
 }

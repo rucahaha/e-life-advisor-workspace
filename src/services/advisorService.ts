@@ -81,9 +81,16 @@ export const buildNeedBrief = (item: ConsultationCase): NeedBrief => {
     { label: '既有設備', value: item.needs.existingDevices.join('、') || '尚未提供' },
     { label: '獨處／使用情境', value: item.needs.aloneHours || '尚未提供' },
   ]
+  const hasAirConcern = item.needs.painPoints.some((pain) => /毛髮|空氣|異味/.test(pain))
+  const hasRemoteConcern = item.needs.painPoints.some((pain) => /安全|查看|遠端/.test(pain))
+  const hasCleaningConcern = item.needs.painPoints.some((pain) => /地板|清潔|清掃|毛髮/.test(pain))
   const inferences = [
-    item.needs.painPoints.some((pain) => /毛髮|空氣|異味/.test(pain)) ? '可能需要先比較空氣品質與日常清潔方向，但不代表必須購買新設備。' : '應先從顧客列出的生活困擾與使用優先順序開始。',
-    item.needs.painPoints.some((pain) => /安全|查看|遠端/.test(pain)) ? '可能會關注居家查看或提醒；需再確認網路與隱私條件。' : '尚未發現明確的遠端查看需求，不應自行假設。',
+    hasAirConcern ? '空氣、異味或毛髮可能是優先切入點；先確認發生的位置與頻率，再決定是否比較設備。' : '先從顧客列出的生活困擾與使用優先順序開始，不自行預設產品類別。',
+    hasCleaningConcern ? '可先檢視日常清潔流程、地板動線與障礙物，再判斷是否需要設備協助。' : '尚未明確提到例行清潔困難，不必急著導向清潔類產品。',
+    hasRemoteConcern ? '可能會關注居家查看或提醒；須再確認網路、擺放位置與隱私條件。' : '尚未發現明確的遠端查看需求，不應自行假設。',
+    item.needs.existingDevices.length ? `已列出 ${item.needs.existingDevices.join('、')}；先確認型號與使用狀態，避免重複購買。` : '尚未盤點既有設備；商品比較前應先確認家中現有工具與使用狀況。',
+    item.needs.aloneHours ? `「${item.needs.aloneHours}」是可追問的使用時段；確認這段時間是否正好是困擾最明顯的時候。` : '尚未提供明確使用時段；可請顧客描述問題最常發生的時間。',
+    item.needs.budgetRange.includes('未定') ? '預算尚未確定；先協助顧客排列最想改善與可延後處理的項目。' : `目前預算為 ${item.needs.budgetRange}；可先用一項主要改善方向建立比較基準。`,
   ]
   const gaps = [...item.checklist.filter((check) => !check.completed).map((check) => check.text)]
   if (!item.needs.housingType?.match(/\d/)) gaps.push('主要使用空間或適用坪數待確認')

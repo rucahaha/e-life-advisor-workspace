@@ -11,6 +11,7 @@ describe('advisor workspace rules', () => {
     const brief = buildNeedBrief(el001)
     expect(brief.provided.some((item) => item.label === '預算' && item.value.includes('3,000'))).toBe(true)
     expect(brief.questions).toHaveLength(3)
+    expect(brief.inferences).toHaveLength(6)
     expect(brief.gaps.join(' ')).toContain('既有空氣清淨機')
   })
 

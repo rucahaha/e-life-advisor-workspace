@@ -31,7 +31,13 @@ export function ServiceRecords() {
     setEditing(blankRecord(caseId))
     setFollowUpText('')
   }
-  const draft = () => setEditing((current) => ({ ...current, aiDraft: `示範草稿：已針對「${selectedCase.needs.painPoints.join('、')}」完成情境說明，提醒顧客先確認既有設備與使用環境。`, summary: current.summary || `已與顧客討論 ${selectedCase.needs.painPoints.join('、')} 的生活情境與資訊缺口。`, outcome: current.outcome || '待顧客確認是否採用建議與安排後續追蹤。' }))
+  const draft = () => {
+    const exampleOutcome = '已完成需求釐清，待顧客確認後續比較方向。'
+    const exampleSummary = `已與顧客確認「${selectedCase.needs.painPoints.join('、') || '目前生活困擾'}」的發生情境；下一步先盤點既有設備與主要使用空間，再提供適合的比較方向。`
+    const exampleFollowUp = '一週後確認顧客是否補齊既有設備與使用空間資訊。'
+    setEditing((current) => ({ ...current, aiDraft: `AI 範例已帶入：${exampleSummary}`, summary: current.summary || exampleSummary, outcome: current.outcome || exampleOutcome }))
+    setFollowUpText((current) => current || exampleFollowUp)
+  }
   const saveCurrentReminder = () => {
     if (!reminder.dueDate || !reminder.note.trim()) return
     saveReminder({ ...reminder, caseId, note: reminder.note.trim() })
